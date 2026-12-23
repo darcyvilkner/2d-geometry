@@ -147,6 +147,18 @@ export class Transform {
             transform.arr[4], transform.arr[5],
         )
     }
+    /**
+     * Creates new Float32Array.
+     * @param {DOMMatrix} dOMMatrix
+     */
+	static fromDOMMatrix(dOMMatrix) {
+		const m = dOMMatrix
+		return Transform.fromVals(
+			m.a, m.b,
+			m.c, m.d,
+			m.e, m.f,
+		)
+    }
 
     /**
      * @param {Generator<number>} gen
