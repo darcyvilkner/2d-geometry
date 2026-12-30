@@ -1,5 +1,9 @@
 import {V2} from "./v2.mjs"
 
+/**
+ * @typedef {number | V2 | Transform | Iterable<number> | Generator<number> | ArrayBuffer | Float32Array} TransformConstructionType
+ */
+
 export class Transform {
     /** @type {Float32Array} */
     arr
@@ -9,6 +13,16 @@ export class Transform {
     b
     /** @type {V2} */
     p
+
+    /**
+     * @param {Float32Array} arr
+     */
+	constructor(arr) {
+		this.arr = arr
+		this.a = V2.fromFloat32Array(arr, 0)
+        this.b = V2.fromFloat32Array(arr, 2)
+        this.p = V2.fromFloat32Array(arr, 4)
+    }
 
     //#region Constants
 
@@ -23,44 +37,73 @@ export class Transform {
     //#region Constructors
 
     /**
-     * @param {...(number | V2 | Transform | Iterable | Generator<number> | ArrayBuffer | Float32Array)} args
+     * @param {TransformConstructionType[]} args
      */
     static new(...args){
         if(args[0] instanceof Object){
             if(args[0] instanceof V2){
                 switch(args.length){
                     case 1:
-                        return Transform.translation(args[0])
+                        return Transform.translate(args[0])
                     case 2:
-                        return Transform.orthogonal(args[0], args[1])
+                        return Transform.orthogonal(args[0], /** @type {V2} */ (args[1]))
                     case 3:
-                        return Transform.fromVecs(args[0], args[1], args[2])
+                        return Transform.fromVecs(args[0], /** @type {V2} */ (args[1]), /** @type {V2} */ (args[2]))
                 }
             }else if(args[0] instanceof Transform){
                 return Transform.fromTransform(args[0])
             }else if(args[0] instanceof ArrayBuffer){
-                return Transform.fromArrayBuffer(args[0], args[1])
+				const
+					arrayBuffer = args[0],
+					byteOffset = /** @type {number | undefined} */ (args[1])
+                return Transform.fromArrayBuffer(arrayBuffer, byteOffset)
             }else if(args[0] instanceof Float32Array){
-                return Transform.fromFloat32Array(args[0], args[1])
+				const
+					array = args[0],
+					offset = /** @type {number} */ (args[1])
+                return Transform.fromFloat32Array(array, offset)
             }else if(Symbol.iterator in args[0]){
-                return Transform.fromIterable(args[0], args[1])
-            }else if(typeof args[0].next == "function"){
-                return Transform.fromGenerator(args[0])
+				const
+					iterable = /** @type {Iterable<number>} */ (args[0]),
+					offset = /** @type {number} */ (args[1])
+                return Transform.fromIterable(iterable, offset)
+            } else if (typeof (/** @type {Iterator<number>} */ (args[0])).next == "function"){
+            	const
+					iterator = /** @type {Iterator<number>} */ (args[0]),
+					offset = /** @type {number | undefined} */ (args[1])
+                return Transform.fromIterator(iterator, offset)
             }
         }else{
             switch(args.length){
                 case 0:
                     return Transform.identity()
                 case 2:
-                    return Transform.translationVals(args[0], args[1])
-                case 4:
-                    return Transform.orthogonalVals(args[0], args[1], args[2], args[3])
-                case 6:
-                    return Transform.fromVals(
-                        args[0], args[1],
-                        args[2], args[3],
-                        args[4], args[5],
-                    )
+					const
+						x = args[0],
+						y = /** @type {number} */ (args[1])
+                    return Transform.translateVals(x, y)
+				case 4: {
+					const
+						ax = args[0],
+						ay = /** @type {number} */ (args[1]),
+						px = /** @type {number} */ (args[2]),
+						py = /** @type {number} */ (args[3])
+					return Transform.orthogonalVals(ax, ay, px, py)
+				} case 6: {
+					const
+						ax = args[0],
+						ay = /** @type {number} */ (args[1]),
+						bx = /** @type {number} */ (args[2]),
+						by = /** @type {number} */ (args[3]),
+						px = /** @type {number} */ (args[4]),
+						py = /** @type {number} */ (args[5])
+
+					return Transform.fromVals(
+						ax, ay,
+						bx, by,
+						px, py,
+					)
+				}
             }
         }
     }
@@ -70,12 +113,7 @@ export class Transform {
      * @param {number} byteOffset
      */
     static fromArrayBuffer(arrayBuffer = new ArrayBuffer(Transform.BYTE_LENGTH), byteOffset = 0){
-        const transform = new Transform()
-        transform.arr = new Float32Array(arrayBuffer, byteOffset, Transform.ELEMENTS)
-        transform.a = V2.fromFloat32Array(transform.arr, 0)
-        transform.b = V2.fromFloat32Array(transform.arr, 2)
-        transform.p = V2.fromFloat32Array(transform.arr, 4)
-        return transform
+        return new Transform(new Float32Array(arrayBuffer, byteOffset, Transform.ELEMENTS))
     }
     /**
      * Keeps reference
@@ -83,16 +121,11 @@ export class Transform {
      * @param {number} offset
      */
     static fromFloat32Array(float32Array = new Float32Array(Transform.ELEMENTS), offset = 0){
-        const transform = new Transform()
-        transform.arr = new Float32Array(
-            float32Array.buffer,
-            float32Array.byteOffset + offset*Float32Array.BYTES_PER_ELEMENT,
-            Transform.ELEMENTS
-        )
-        transform.a = V2.fromFloat32Array(transform.arr, 0)
-        transform.b = V2.fromFloat32Array(transform.arr, 2)
-        transform.p = V2.fromFloat32Array(transform.arr, 4)
-        return transform
+        return new Transform(new Float32Array(
+			float32Array.buffer,
+			float32Array.byteOffset + offset * Float32Array.BYTES_PER_ELEMENT,
+			Transform.ELEMENTS
+		))
     }
 
     /**
@@ -108,20 +141,14 @@ export class Transform {
         bx = 0, by = 1,
         px = 0, py = 0,
     ){
-        const
-            transform = new Transform(),
-            arr = new Float32Array(Transform.ELEMENTS)
+        const arr = new Float32Array(Transform.ELEMENTS)
         arr[0] = ax
         arr[1] = ay
         arr[2] = bx
         arr[3] = by
         arr[4] = px
         arr[5] = py
-        transform.arr = arr
-        transform.a = V2.fromFloat32Array(transform.arr, 0)
-        transform.b = V2.fromFloat32Array(transform.arr, 2)
-        transform.p = V2.fromFloat32Array(transform.arr, 4)
-        return transform
+        return new Transform(arr)
     }
     /**
      * Creates new Float32Array.
@@ -161,18 +188,22 @@ export class Transform {
     }
 
     /**
-     * @param {Generator<number>} gen
+     * @param {Iterator<number>} itr
+     * @param {number} [offset]
      */
-    static fromGenerator(gen){
+    static fromIterator(itr, offset = 0){
+    	for(let i = 0; i < offset; i++){
+	        itr.next()
+	    }
         return Transform.fromVals(
-            gen.next().value, gen.next().value,
-            gen.next().value, gen.next().value,
-            gen.next().value, gen.next().value,
+            itr.next().value, itr.next().value,
+            itr.next().value, itr.next().value,
+            itr.next().value, itr.next().value,
         )
     }
     /**
      * @param {Iterable<number>} iterable
-     * @param {number} offset
+     * @param {number} [offset]
      */
     static fromIterable(iterable = [], offset = 0){
         const gen = iterable[Symbol.iterator]()
@@ -203,12 +234,7 @@ export class Transform {
     /**
      */
     static zero(){
-        const transform = new Transform()
-        transform.arr = new Float32Array(Transform.ELEMENTS)
-        transform.a = V2.fromFloat32Array(transform.arr, 0)
-        transform.b = V2.fromFloat32Array(transform.arr, 2)
-        transform.p = V2.fromFloat32Array(transform.arr, 4)
-        return transform
+        return new Transform(new Float32Array(Transform.ELEMENTS))
     }
     /**
      * @param {V2} v2
@@ -1096,5 +1122,3 @@ export class Transform {
         yield this.arr[5]
     }
 }
-
-window["Transform" + ""] = Transform // Prevents IDE from confusing the globally defined version with the module version
