@@ -7,6 +7,7 @@
 		"emitDeclarationOnly": true,
 		"target": "ES2023",
 		"module": "ES2022",
-        "noImplicitAny": true
+        "noImplicitAny": true,
+        "outDir": "types"
 	}
 }

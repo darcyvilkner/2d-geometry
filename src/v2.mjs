@@ -1,10 +1,13 @@
+/** @import { Transform } from "./transform.mjs" */
+
+
 /**
  * @typedef {V2 | Iterable<number> | Iterator<number> | number | ArrayBuffer | Float32Array} VectorConstructionType
  */
 
-/**
- * @typedef {import("./transform.mjs").Transform} Transform
- */
+
+
+
 
 /**
  * @implements {Iterable<number>}

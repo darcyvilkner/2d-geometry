@@ -4,6 +4,7 @@
   "description": "2d geometry utility objects.",
   "type": "module",
   "main": "./index.mjs",
+  "types": "./types/index.d.mts",
   "exports": {
     ".": "./index.mjs"
   },
