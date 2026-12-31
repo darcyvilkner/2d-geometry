@@ -10,9 +10,8 @@
   },
   "files": [
     "./src/",
-    "./index.mjs",
-    "./index.d.mts",
-    "./index.d.mts.map"
+    "./types/",
+    "./index.mjs"
   ],
   "repository": {
     "type": "git",
