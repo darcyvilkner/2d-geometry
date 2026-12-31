@@ -377,6 +377,9 @@ export class V2 {
 
     //#region Getters and Setters
 
+    /**
+     * @returns {number}
+     */
     get x() {
         return this.arr[0]
     }
@@ -391,6 +394,9 @@ export class V2 {
             this.arr[0] = val
         }
     }
+    /**
+     * @returns {number}
+     */
     get y() {
         return this.arr[1]
     }
@@ -436,6 +442,9 @@ export class V2 {
         this.arr[0] = x
         this.arr[1] = y
     }
+    /**
+     * @returns {V2}
+     */
     get yx() {
         const v2 = new V2(new Float32Array(V2.ELEMENTS))
         v2.arr[0] = this.arr[1]
@@ -463,6 +472,9 @@ export class V2 {
     }
 
     // Polar
+    /**
+     * @returns {number}
+     */
     get mag() {
         return Math.sqrt(this.arr[0]**2 + this.arr[1]**2)
     }
@@ -474,6 +486,9 @@ export class V2 {
         this.arr[0] *= factor
         this.arr[1] *= factor
     }
+    /**
+     * @returns {number}
+     */
     get mag2() {
         return this.arr[0]**2 + this.arr[1]**2
     }
@@ -509,6 +524,9 @@ export class V2 {
         return this
     }
 
+    /**
+     * @returns {number}
+     */
     get angle() {
         return Math.atan2(this.arr[1], this.arr[0])
     }
